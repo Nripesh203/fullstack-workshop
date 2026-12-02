@@ -15,8 +15,9 @@
       [
         "title" => "Web Technologies",
         "description" => "Learning semantics, HTML5, CSS, and flexbox properties.",
-        "image" => "assets/study.jpg",
+        "image" => "assets/study.jpeg",
         "alt" => "Student studying web development on a laptop",
+        "category" => ["Level" => "Beginner", "weeks" => 6],
         "topics" => ["HTML5 structure", "CSS Layout systems"],
         "link" => "#media",
         "linkText" => "View Media",
@@ -30,7 +31,7 @@
         [
         "title" => "Programming Basics",
         "description" => "Variables, loops, functions, and clean problem logic.",
-        "image" => "assests/study.jpg",
+        "image" => "assets/study.jpeg",
         "alt" => "Student coding on a laptop",
         "category" => ["Level" => "Intermediate", "weeks" => 7],
         "topics" => ["Control flow"],
@@ -44,7 +45,7 @@
       [
         "title" => "Database Systems",
         "description" => "Relational databases, relational tables, and primary keys.",
-        "image" => "assests/study.jpg",
+        "image" => "assets/database.png",
         "alt" => "Student reviewing database tables",
         "category" => ["Level" => "Beginner", "weeks" => 6],
         "topics" => ["System Design", "Basic Queries"],
@@ -53,23 +54,40 @@
         "featured" => false,
     ],
 
-  ]
+  ];
+
+  $beginnerCourses = getCoursesByLevel($courses, "Beginner");
+  $coursesSummaries = getCourseSummaries($courses);
+  $totalWeeks = getTotalWeeks($courses);
+  ?>
+
 
 
     
 
 
 
+    <header>
+      <h1>Study Hub</h1>
+      <nav>
+        <a href="#courses">Courses</a>
+        <a href="#guides">Guides</a>
+        <a href="#media">Media</a>
+        <a href="#notices">Notices</a>
+      </nav>
+    </header>
 
-
-    <?php foreach ($courses as $course): ?> 
-      <article class="<?= $course["featured"] > "card-featured": "card" ?>">
-        <img src="<?= "$course["image"] ?>" alt="<?= $course["alt"]  ?>"  />
-        <h3> <?=  $course["title"] ?> </h3>
-        <p> <?= $course["description"] ?></p>
-        <p> <?= $course["category"]?></p>
-        <p><?= $course["category"]["Level"] ?> </p>
-        <ul> 
+    <main>
+      <section id="courses">
+        <h2>Learning Modules</h2>
+        <p>Learning materials for students - <b> Total study time: <?= formatDuration($totalWeeks) ?>  </b></p>
+        <?php foreach ($courses as $course): ?> 
+          <article class="<?= $course["featured"] ? "card-featured" : "card" ?>">
+            <img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>" />
+            <h3><?= $course["title"] ?></h3>
+            <p><?= $course["description"] ?></p>
+            <p><?= $course["category"]["Level"] ?> <?= formatDuration($course["category"]["weeks"]) ?></p>
+            <ul>
           <?php foreach ($course["topics"] as $topic): ?>
             <li><?= $topic ?> </li>
           <?php endforeach; ?>
@@ -84,60 +102,10 @@
 
     <?php endforeach; ?>
 
+  </section>
 
-    ?>
 
-
-    <header>
-      <h1>Learnhub</h1>
-      <nav>
-        <a href="#courses">Courses</a>
-        <a href="#guides">Guides</a>
-        <a href="#media">Media</a>
-        <a href="#notices">Notices</a>
-      </nav>
-    </header>
-
-    <main>
-      <section id="courses">
-        <h2>Learning Modules</h2>
-        <p>Learning materials for students</p>
-
-        <article class="card-featured">
-          <span>Featured Module</span>
-          <h3>Web Technologies</h3>
-          <p>Learning semantics, HTML5, CSS, and flexbox properties</p>
-
-          <ul>
-            <li>HTML5 structure</li>
-            <li>CSS layout systems</li>
-          </ul>
-          <a href="#media">View Media</a>
-        </article>
-
-        <article class="card">
-          <h3>Programming basics</h3>
-          <p>Variables, loops, functions and clean problem logic</p>
-
-          <ul>
-            <li>Control flow</li>
-          </ul>
-          <a href="#guides">Read Guides</a>
-        </article>
-
-        <article class="card">
-          <h3>Database Systems</h3>
-          <p>Relational Database, Relational tables, primary keys</p>
-
-          <ul>
-            <li>System Design</li>
-            <li>Basic Queries</li>
-          </ul>
-
-          <a href="#guides"> Read Guides</a>
-        </article>
-      </section>
-
+        
       <section id="guides">
         <h2>Study Resources</h2>
         <article class="box">
@@ -199,14 +167,39 @@
       <section class="box">
         <h2>Announcements</h2>
         <ul>
-          <li>Submit Week 1 on the <code>week1</code>branch</li>
-          <li>Test mobile, tablet and desktop views</li>
+          <li>New courses available</li>
         </ul>
       </section>
+
+      <section class="box">
+      <h2>  Beginner Courses</h2>
+      <ul> 
+        <?php foreach ($beginnerCourses as $beginner): ?>
+          <li> <?= $beginner["title"] ?> </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+
+    <section class="box">
+      <h2> Course at a glance</h2>
+      <ul> 
+        <?php foreach ($coursesSummaries as $summary):  ?>
+          <li> <?= $summary ?> </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+
+
     </aside>
 
+    
+
+    
+
     <footer>
-      <p>&copy; 2026 Learhub Student Platform</p>
+      <p>&copy; 2026 Learning
+
+       Student Platform</p>
     </footer>
   </body>
 </html>
