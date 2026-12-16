@@ -8,69 +8,52 @@
   </head>
   <body>
     <?php
-    require_once 'functions.php';
-    require_once 'functions.php';
+    require_once __DIR__ . '/connect.php';
+    require_once __DIR__ . '/functions.php';
 
-    $courses = [
-      [
-        "title" => "Web Technologies",
-        "description" => "Learning semantics, HTML5, CSS, and flexbox properties.",
-        "image" => "assets/study.jpeg",
-        "alt" => "Student studying web development on a laptop",
-        "category" => ["Level" => "Beginner", "weeks" => 6],
-        "topics" => ["HTML5 structure", "CSS Layout systems"],
-        "link" => "#media",
-        "linkText" => "View Media",
-        "featured" => true,
+    $stmt = $pdo->prepare(
+        'SELECT c.courseId, c.levelId, c.title, c.description, c.weeks,
+                c.imagePath, c.imgAlt, c.actionLink, c.actionText, c.isFeatured,
+                cl.levelName
+         FROM courses c
+         INNER JOIN courseLevels cl ON c.levelId = cl.levelId
+         ORDER BY c.courseId DESC'
+    );
+    $stmt->execute();
+    $courses = $stmt->fetchAll();
 
+    $topicsStmt = $pdo->query('SELECT courseId, topicTitle FROM courseTopics ORDER BY topicId ASC');
+    $topicsByCourse = [];
+    foreach ($topicsStmt->fetchAll() as $t) {
+        $topicsByCourse[(int) $t['courseId']][] = $t['topicTitle'];
+    }
 
+    $shapedCourses = array_map(function ($row) use ($topicsByCourse) {
+        $cid = (int) $row['courseId'];
+        return [
+            'courseId'    => $cid,
+            'title'       => $row['title'],
+            'description' => $row['description'] ?? '',
+            'image'       => $row['imagePath'] ?? 'assets/study.jpeg',
+            'alt'         => $row['imgAlt'] ?? '',
+            'category'    => ['Level' => $row['levelName'], 'weeks' => (int) $row['weeks']],
+            'topics'      => $topicsByCourse[$cid] ?? [],
+            'link'        => $row['actionLink'] ?? '#guides',
+            'linkText'    => $row['actionText'] ?? 'Read Guides',
+            'featured'    => !empty($row['isFeatured']),
+        ];
+    }, $courses);
 
-      ],
-
-      
-        [
-        "title" => "Programming Basics",
-        "description" => "Variables, loops, functions, and clean problem logic.",
-        "image" => "assets/study.jpeg",
-        "alt" => "Student coding on a laptop",
-        "category" => ["Level" => "Intermediate", "weeks" => 7],
-        "topics" => ["Control flow"],
-        "link" => "#guides",
-        "linkText" => "Read Guides →",
-        "featured" => false,
-    ],
-
-    
-
-      [
-        "title" => "Database Systems",
-        "description" => "Relational databases, relational tables, and primary keys.",
-        "image" => "assets/database.png",
-        "alt" => "Student reviewing database tables",
-        "category" => ["Level" => "Beginner", "weeks" => 6],
-        "topics" => ["System Design", "Basic Queries"],
-        "link" => "#guides",
-        "linkText" => "Read Guides ",
-        "featured" => false,
-    ],
-
-  ];
-
-  $beginnerCourses = getCoursesByLevel($courses, "Beginner");
-  $coursesSummaries = getCourseSummaries($courses);
-  $totalWeeks = getTotalWeeks($courses);
-  ?>
-
-
-
-    
-
-
+    $beginnerCourses = getCoursesByLevel($shapedCourses, 'Beginner');
+    $coursesSummaries = getCourseSummaries($shapedCourses);
+    $totalWeeks = getTotalWeeks($shapedCourses);
+    ?>
 
     <header>
       <h1>Study Hub</h1>
       <nav>
         <a href="#courses">Courses</a>
+        <a href="add.php">Add Course</a>
         <a href="#guides">Guides</a>
         <a href="#media">Media</a>
         <a href="#notices">Notices</a>
@@ -80,32 +63,41 @@
     <main>
       <section id="courses">
         <h2>Learning Modules</h2>
-        <p>Learning materials for students - <b> Total study time: <?= formatDuration($totalWeeks) ?>  </b></p>
-        <?php foreach ($courses as $course): ?> 
-          <article class="<?= $course["featured"] ? "card-featured" : "card" ?>">
-            <img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>" />
-            <h3><?= $course["title"] ?></h3>
-            <p><?= $course["description"] ?></p>
-            <p><?= $course["category"]["Level"] ?> <?= formatDuration($course["category"]["weeks"]) ?></p>
-            <ul>
-          <?php foreach ($course["topics"] as $topic): ?>
-            <li><?= $topic ?> </li>
-          <?php endforeach; ?>
-        </ul>
+        <p>Learning materials for students - <b> Total study time: <?= htmlspecialchars(formatDuration($totalWeeks)) ?> </b></p>
 
-        <a href="<?= $course["link"]  ?>"><?= $course["linkText"] ?> </a>
+        <?php if (!$shapedCourses): ?>
+          <p>No records found.</p>
+        <?php endif; ?>
 
-              
+        <?php foreach ($shapedCourses as $course): ?>
+          <article class="<?= $course['featured'] ? 'card-featured' : 'card' ?>">
+            <?php if (!empty($course['image'])): ?>
+              <img src="<?= htmlspecialchars($course['image']) ?>" alt="<?= htmlspecialchars($course['alt']) ?>" />
+            <?php endif; ?>
+            <h3><?= htmlspecialchars($course['title']) ?></h3>
+            <p><?= htmlspecialchars($course['description']) ?></p>
+            <p><?= htmlspecialchars($course['category']['Level']) ?> <?= htmlspecialchars(formatDuration($course['category']['weeks'])) ?></p>
 
+            <?php if (!empty($course['topics'])): ?>
+              <ul>
+                <?php foreach ($course['topics'] as $topic): ?>
+                  <li><?= htmlspecialchars($topic) ?></li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
 
-      </article>
+            <?php if (!empty($course['link']) && !empty($course['linkText'])): ?>
+              <a href="<?= htmlspecialchars($course['link']) ?>"><?= htmlspecialchars($course['linkText']) ?></a>
+            <?php endif; ?>
 
-    <?php endforeach; ?>
+            <p>
+              <a href="edit.php?id=<?= (int) $course['courseId'] ?>">Edit</a> |
+              <a href="delete.php?id=<?= (int) $course['courseId'] ?>">Delete</a>
+            </p>
+          </article>
+        <?php endforeach; ?>
+      </section>
 
-  </section>
-
-
-        
       <section id="guides">
         <h2>Study Resources</h2>
         <article class="box">
@@ -116,8 +108,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open MDN</a
-          >
+            Open MDN</a>
         </article>
 
         <article class="box">
@@ -172,34 +163,26 @@
       </section>
 
       <section class="box">
-      <h2>  Beginner Courses</h2>
-      <ul> 
-        <?php foreach ($beginnerCourses as $beginner): ?>
-          <li> <?= $beginner["title"] ?> </li>
-        <?php endforeach; ?>
-      </ul>
-    </section>
+        <h2>Beginner Courses</h2>
+        <ul>
+          <?php foreach ($beginnerCourses as $beginner): ?>
+            <li><?= htmlspecialchars($beginner['title']) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
 
-    <section class="box">
-      <h2> Course at a glance</h2>
-      <ul> 
-        <?php foreach ($coursesSummaries as $summary):  ?>
-          <li> <?= $summary ?> </li>
-        <?php endforeach; ?>
-      </ul>
-    </section>
-
-
+      <section class="box">
+        <h2>Course at a glance</h2>
+        <ul>
+          <?php foreach ($coursesSummaries as $summary): ?>
+            <li><?= htmlspecialchars($summary) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
     </aside>
 
-    
-
-    
-
     <footer>
-      <p>&copy; 2026 Learning
-
-       Student Platform</p>
+      <p>&copy; 2026 Learning Student Platform</p>
     </footer>
   </body>
 </html>

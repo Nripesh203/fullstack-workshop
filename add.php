@@ -29,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 	if (!$errors) {
 		$stmt = $pdo->prepare(
-			'INSERT INTO courses (levelId, title, description, weeks)
-			 VALUES (:levelId, :title, :description, :weeks)'
+			'INSERT INTO courses (levelId, title, description, weeks, imagePath, imgAlt, actionLink, actionText)
+			 VALUES (:levelId, :title, :description, :weeks, :imagePath, :imgAlt, :actionLink, :actionText)'
 		);
 
 		$stmt->execute([
@@ -38,6 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			'title' => $title,
 			'description' => $description !== '' ? $description : null,
 			'weeks' => $weeks,
+			'imagePath' => 'assets/QA.png',
+			'imgAlt' => $title . ' course image',
+			'actionLink' => 'index.php',
+			'actionText' => 'Read Guides'
+
 		]);
 
 		header('Location: index.php');
