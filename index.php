@@ -11,14 +11,47 @@
     require_once __DIR__ . '/connect.php';
     require_once __DIR__ . '/functions.php';
 
+    $levels = $pdo->query('SELECT levelId, levelName FROM courseLevels ORDER BY levelId ASC')->fetchAll();
+    $search = trim($_GET['q'] ?? '');
+    $filter = trim($_GET['filter'] ?? '');
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = 10;
+
+    $where = [];
+    $params = [];
+
+    if ($search !== '') {
+        $where[] = 'c.title LIKE :search';
+        $params['search'] = '%' . $search . '%';
+    }
+
+    if ($filter !== '') {
+        $where[] = 'c.levelId = :filter';
+        $params['filter'] = $filter;
+    }
+
+    $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+    $fromSql = ' FROM courses c INNER JOIN courseLevels cl ON c.levelId = cl.levelId';
+
+    $count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
+    $count->execute($params);
+    $totalPages = max(1, (int) ceil((int) $count->fetchColumn() / $perPage));
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $perPage;
+
     $stmt = $pdo->prepare(
         'SELECT c.courseId, c.levelId, c.title, c.description, c.weeks,
                 c.imagePath, c.imgAlt, c.actionLink, c.actionText, c.isFeatured,
-                cl.levelName
-         FROM courses c
-         INNER JOIN courseLevels cl ON c.levelId = cl.levelId
-         ORDER BY c.courseId DESC'
+                cl.levelName'
+        . $fromSql . $whereSql .
+        ' ORDER BY c.courseId DESC LIMIT :limit OFFSET :offset'
     );
+
+    foreach ($params as $key => $value) {
+        $stmt->bindValue(':' . $key, $value);
+    }
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
     $courses = $stmt->fetchAll();
 
@@ -65,6 +98,20 @@
         <h2>Learning Modules</h2>
         <p>Learning materials for students - <b> Total study time: <?= htmlspecialchars(formatDuration($totalWeeks)) ?> </b></p>
 
+        <form method="get" action="index.php">
+          <input type="search" name="q" placeholder="Search" value="<?= htmlspecialchars($search) ?>" />
+          <select name="filter">
+            <option value="">All</option>
+            <?php foreach ($levels as $lvl): ?>
+              <option value="<?= (int) $lvl['levelId'] ?>" <?= ($filter === (string) $lvl['levelId']) ? 'selected' : '' ?>>
+                <?= htmlspecialchars($lvl['levelName']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <button type="submit">Search</button>
+          <a href="index.php">Reset</a>
+        </form>
+
         <?php if (!$shapedCourses): ?>
           <p>No records found.</p>
         <?php endif; ?>
@@ -96,6 +143,12 @@
             </p>
           </article>
         <?php endforeach; ?>
+
+        <nav aria-label="Pagination">
+          <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+            <a href="index.php?page=<?= $i ?>&q=<?= urlencode($search) ?>&filter=<?= urlencode($filter) ?>"><?= $i ?></a>
+          <?php endfor; ?>
+        </nav>
       </section>
 
       <section id="guides">

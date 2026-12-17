@@ -7,7 +7,7 @@ if ($id === false || $id < 1) {
     exit;
 } 
 
-$stmt = $pdo->prepare('SELECT courseId, title FROM courses WHERE courseId = :id');
+$stmt = $pdo->prepare('SELECT courseId, title, imagePath FROM courses WHERE courseId = :id');
 $stmt->execute(['id' => $id]);
 $course = $stmt->fetch();
 
@@ -16,10 +16,24 @@ if (!$course) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $del = $pdo->prepare('DELETE FROM courses WHERE courseId = :id');
-    $del->execute(['id' => $id]);
-    header('Location: index.php');
-    exit;
+    try{
+        $del = $pdo->prepare('DELETE FROM courses WHERE courseId = :id');
+        $del->execute(['id' => $id]);
+
+        if (!empty($course['imagePath']) && str_starts_with($course['imagePath'], 'uploads/')) {
+            $path = __DIR__ . '/uploads/' . basename($course['imagePath']);
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        header('Location: index.php');
+        exit;
+
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        $errors[] = 'The record could not be deleted.';
+    }
 }
 
 
