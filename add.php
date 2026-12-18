@@ -1,5 +1,7 @@
 <?php
+require __DIR__ . '/auth_check.php'; 
 require __DIR__ . '/connect.php';
+
 
 $levels = $pdo->query('SELECT levelId, levelName FROM courseLevels')->fetchAll();
 

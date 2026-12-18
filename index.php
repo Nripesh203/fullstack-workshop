@@ -1,13 +1,5 @@
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Student Learning Resource Platform</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <?php
+<?php
+    require_once __DIR__ . '/session_config.php';
     require_once __DIR__ . '/connect.php';
     require_once __DIR__ . '/functions.php';
 
@@ -82,6 +74,18 @@
     $totalWeeks = getTotalWeeks($shapedCourses);
     ?>
 
+
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Learning Resource Platform</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    
+
     <header>
       <h1>Study Hub</h1>
       <nav>
@@ -90,6 +94,12 @@
         <a href="#guides">Guides</a>
         <a href="#media">Media</a>
         <a href="#notices">Notices</a>
+        <?php if (!empty($_SESSION['user_id'])): ?>
+          <a href="logout.php">Logout</a>
+        <?php else: ?>
+          <a href="login.php">Login</a>
+          <a href="register.php">Register</a>
+        <?php endif; ?>
       </nav>
     </header>
 
